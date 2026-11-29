@@ -73,6 +73,16 @@ home-inventory update 1 --quantity 5 --location "desk/drawer-2"
 home-inventory remove 1
 ```
 
+Run `home-inventory` without arguments in a terminal to open the interactive
+mode. It includes the item list, item details and CRUD actions, plus the
+read-only inventory summary. Categories and locations are item fields; they
+are not separate sections. Use ↑/↓ to move, Enter to open or choose, Esc to
+go back, and `q` to quit. In the item list, `a` adds an item and `/` searches;
+in an item detail, `e` edits a field and `d` deletes after confirmation.
+Interactive mode starts only when both stdin and stdout are terminals. With
+redirected input/output, an argument-free invocation keeps printing CLI help,
+and existing subcommands keep their normal behavior.
+
 Notes on behaviour:
 
 - `find` matches names case-insensitively and is Turkish-aware: `istanbul`, `ISTANBUL` and `İstanbul` all match each other (the dotted/dotless i family is treated as `i`). Diacritics are kept, so `sem` does not match `Şemsiye`.

@@ -82,12 +82,15 @@ class InventoryRepository:
             return [self._row_to_item(row) for row in rows]
 
     def update_item(self, item_id: int, **fields: object) -> Item:
-        existing = self.get_item_by_id(item_id)
-        if existing is None:
-            raise KeyError(f"Item with id {item_id} not found.")
-
         update_fields: dict[str, object] = dict(fields)
+        allowed_fields = {"name", "category", "location", "quantity", "condition"}
+        invalid_fields = update_fields.keys() - allowed_fields
+        if invalid_fields:
+            raise ValueError(f"Unsupported item field: {', '.join(sorted(invalid_fields))}.")
         if not update_fields:
+            existing = self.get_item_by_id(item_id)
+            if existing is None:
+                raise ValueError(f"Item #{item_id} not found.")
             return existing
 
         assignments = []
@@ -99,16 +102,19 @@ class InventoryRepository:
         values.append(item_id)
 
         with connection_scope(self.database_path) as connection:
-            connection.execute(
+            cursor = connection.execute(
                 f"UPDATE items SET {', '.join(assignments)}, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
                 values,
             )
-            connection.commit()
-
-        updated = self.get_item_by_id(item_id)
-        if updated is None:
-            raise RuntimeError("Failed to fetch updated item.")
-        return updated
+            if cursor.rowcount == 0:
+                raise ValueError(f"Item #{item_id} not found.")
+            row = connection.execute(
+                "SELECT * FROM items WHERE id = ?",
+                (item_id,),
+            ).fetchone()
+            if row is None:
+                raise ValueError(f"Item #{item_id} not found.")
+            return self._row_to_item(row)
 
     def delete_item(self, item_id: int) -> bool:
         with connection_scope(self.database_path) as connection:

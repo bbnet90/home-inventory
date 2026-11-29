@@ -76,3 +76,16 @@ def test_service_rejects_quantity_beyond_sqlite_integer(tmp_path) -> None:
         service.create_item("Big", quantity=2**63)
     with pytest.raises(ValueError, match="too large"):
         service.update_item(created.id, quantity=2**63)
+
+
+def test_service_update_rejects_invalid_values_and_missing_id(tmp_path) -> None:
+    import pytest
+
+    service = InventoryService(tmp_path / "service.db")
+    created = service.create_item("Lamp")
+
+    with pytest.raises(ValueError, match="Item name is required"):
+        service.update_item(created.id, name=" ")
+    with pytest.raises(ValueError, match="Item #123 not found"):
+        service.update_item(123, name="Missing")
+    assert service.delete_item(123) is False

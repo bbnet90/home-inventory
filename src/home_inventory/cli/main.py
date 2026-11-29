@@ -144,11 +144,14 @@ def handle_update(args: argparse.Namespace, service: InventoryService | None = N
 
     try:
         item = active_service.update_item(item_id, **update_fields)
+    except ValueError as exc:
+        if str(exc) == f"Item #{item_id} not found.":
+            print(f"Item #{item_id} not found.")
+            return 1
+        return _error(str(exc))
     except KeyError:
         print(f"Item #{item_id} not found.")
         return 1
-    except ValueError as exc:
-        return _error(str(exc))
     except Exception as exc:  # pragma: no cover - safety net for unexpected DB issues
         return _error(f"Unable to update item: {exc}")
 
@@ -245,6 +248,11 @@ def main(argv: list[str] | None = None, service_factory: Callable[[], InventoryS
     args = parser.parse_args(argv)
 
     if not hasattr(args, "handler"):
+        if args.command is None and sys.stdin.isatty() and sys.stdout.isatty():
+            from home_inventory.cli.interactive import run_interactive
+
+            service = service_factory() if service_factory is not None else InventoryService(settings.database_path)
+            return run_interactive(service)
         parser.print_help()
         return 0
 

@@ -7,7 +7,6 @@ from home_inventory.core.models import Item
 from home_inventory.database.repositories import InventoryRepository
 from home_inventory.database.schema import ensure_schema
 
-
 DEFAULT_CONDITION = "new"
 # Largest value the SQLite INTEGER column can hold.
 MAX_QUANTITY = 2**63 - 1
@@ -93,7 +92,10 @@ class InventoryService:
                 fields[key] = self._clean_optional(fields[key])
         if "condition" in fields:
             fields["condition"] = self._clean_condition(fields["condition"])
-        return self.repository.update_item(item_id, **fields)
+        try:
+            return self.repository.update_item(item_id, **fields)
+        except KeyError as exc:
+            raise ValueError(f"Item #{item_id} not found.") from exc
 
     def delete_item(self, item_id: int) -> bool:
         return self.repository.delete_item(item_id)
