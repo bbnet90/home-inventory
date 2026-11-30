@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import select
+import shutil
 import sqlite3
 import sys
 from collections.abc import Callable, Iterator, Sequence
@@ -155,20 +156,27 @@ def render_list_screen(
     rows: Sequence[str],
     selected_index: int,
     footer: str = "↑/↓ move  Enter select  Esc back  q quit",
+    max_rows: int | None = None,
 ) -> str:
+    """Render a list, showing only the rows that fit the terminal around the selection."""
     heading = f"\033[1m{title}\033[0m"
-    return "\n".join(
-        [
-            heading,
-            "─" * max(1, len(title)),
-            *[
-                f"{'❯' if index == selected_index else ' '} {row}"
-                for index, row in enumerate(rows)
-            ],
-            "",
-            footer,
-        ]
+    if max_rows is None:
+        max_rows = max(3, shutil.get_terminal_size((80, 24)).lines - 6)
+    start, end = 0, len(rows)
+    if len(rows) > max_rows:
+        visible = max(1, max_rows - 2)
+        start = min(max(selected_index - visible // 2, 0), len(rows) - visible)
+        end = start + visible
+    lines = [heading, "─" * max(1, len(title))]
+    if len(rows) > max_rows:
+        lines.append(f"  ↑ {start} more" if start else "")
+    lines.extend(
+        f"{'❯' if index == selected_index else ' '} {rows[index]}" for index in range(start, end)
     )
+    if end < len(rows):
+        lines.append(f"  ↓ {len(rows) - end} more")
+    lines.extend(["", footer])
+    return "\n".join(lines)
 
 
 def render_detail_screen(
