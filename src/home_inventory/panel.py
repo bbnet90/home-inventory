@@ -1,4 +1,5 @@
 import sqlite3
+import sys
 from contextlib import closing
 from pathlib import Path
 
@@ -32,6 +33,11 @@ def _lines(reader):
     return lines
 
 
+def _open_command() -> list[str]:
+    """Open the interactive mode with this interpreter, so no PATH entry is needed."""
+    return [sys.executable, "-m", "home_inventory"] if sys.executable else []
+
+
 def panel(database_path: str | Path | None = None) -> dict:
     missing = ["Envanter henüz oluşturulmadı.", "Başlamak için: home-inventory init-db"]
     try:
@@ -45,4 +51,7 @@ def panel(database_path: str | Path | None = None) -> dict:
         if str(exc) != "no such table: items":
             raise
         lines = missing
-    return {"title": "Evdeki Eşyalar", "lines": lines}
+    result = {"title": "Evdeki Eşyalar", "lines": lines}
+    if command := _open_command():
+        result["open"] = command
+    return result
