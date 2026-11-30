@@ -244,3 +244,30 @@ def test_interactive_redraw_clears_previous_screen(tmp_path) -> None:
     assert app.run() == 0
     assert len(output) == 2
     assert all(screen.startswith("\033[2J\033[H") for screen in output)
+
+
+def test_list_renderer_windows_long_lists_and_keeps_selection_visible() -> None:
+    rows = [f"row {number}" for number in range(100)]
+
+    screen = interactive.render_list_screen("Items", rows, 50, max_rows=10)
+
+    assert "❯ row 50" in screen
+    assert "more" in screen
+    assert len(screen.splitlines()) <= 16
+    top = interactive.render_list_screen("Items", rows, 0, max_rows=10)
+    assert "❯ row 0" in top and "↓ " in top
+    bottom = interactive.render_list_screen("Items", rows, 99, max_rows=10)
+    assert "❯ row 99" in bottom and "↑ " in bottom
+
+
+def test_update_missing_item_uses_typed_error_not_message_text(tmp_path, capsys, monkeypatch) -> None:
+    from home_inventory.core.errors import ItemNotFoundError
+
+    service = InventoryService(tmp_path / "cli.db")
+
+    def fail(_item_id, **_fields):
+        raise ItemNotFoundError(5)
+
+    monkeypatch.setattr(service, "update_item", fail)
+    assert cli_main.main(["update", "5", "--name", "x"], service_factory=lambda: service) == 1
+    assert "Item #5 not found." in capsys.readouterr().out
