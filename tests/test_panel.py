@@ -62,3 +62,9 @@ def test_no_depleted_items(tmp_path, monkeypatch):
     with closing(sqlite3.connect(path)) as conn, conn:
         conn.execute("INSERT INTO items(name) VALUES ('cam')")
     assert panel()["lines"][1] == "Tükenen yok"
+
+
+def test_panel_opens_interactive_mode_with_the_running_interpreter(tmp_path):
+    result = panel(tmp_path / "missing.db")
+
+    assert result["open"] == [sys.executable, "-m", "home_inventory"]
