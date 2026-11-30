@@ -6,6 +6,7 @@ from collections.abc import Callable
 
 from home_inventory import __version__
 from home_inventory.config import settings
+from home_inventory.core.errors import ItemNotFoundError
 from home_inventory.core.services import InventoryService
 
 
@@ -144,14 +145,11 @@ def handle_update(args: argparse.Namespace, service: InventoryService | None = N
 
     try:
         item = active_service.update_item(item_id, **update_fields)
-    except ValueError as exc:
-        if str(exc) == f"Item #{item_id} not found.":
-            print(f"Item #{item_id} not found.")
-            return 1
-        return _error(str(exc))
-    except KeyError:
+    except ItemNotFoundError:
         print(f"Item #{item_id} not found.")
         return 1
+    except ValueError as exc:
+        return _error(str(exc))
     except Exception as exc:  # pragma: no cover - safety net for unexpected DB issues
         return _error(f"Unable to update item: {exc}")
 
