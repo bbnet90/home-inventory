@@ -6,6 +6,7 @@ from collections.abc import Callable
 
 from home_inventory import __version__
 from home_inventory.config import settings
+from home_inventory.core.errors import ItemNotFoundError
 from home_inventory.core.services import InventoryService
 
 
@@ -144,7 +145,7 @@ def handle_update(args: argparse.Namespace, service: InventoryService | None = N
 
     try:
         item = active_service.update_item(item_id, **update_fields)
-    except KeyError:
+    except ItemNotFoundError:
         print(f"Item #{item_id} not found.")
         return 1
     except ValueError as exc:
@@ -245,6 +246,11 @@ def main(argv: list[str] | None = None, service_factory: Callable[[], InventoryS
     args = parser.parse_args(argv)
 
     if not hasattr(args, "handler"):
+        if args.command is None and sys.stdin.isatty() and sys.stdout.isatty():
+            from home_inventory.cli.interactive import run_interactive
+
+            service = service_factory() if service_factory is not None else InventoryService(settings.database_path)
+            return run_interactive(service)
         parser.print_help()
         return 0
 

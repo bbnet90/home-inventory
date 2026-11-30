@@ -1,3 +1,5 @@
+import pytest
+
 from home_inventory.database.repositories import InventoryRepository
 
 
@@ -54,3 +56,14 @@ def test_repository_handles_missing_and_empty_state(tmp_path) -> None:
     item = repo.create_item(name="Chair", quantity=0)
     assert item.quantity == 0
     assert repo.update_item(item.id, quantity=2).quantity == 2
+
+
+def test_repository_update_rejects_missing_id_and_unsupported_field(tmp_path) -> None:
+    repo = InventoryRepository(tmp_path / "missing-update.db")
+
+    with pytest.raises(ValueError, match="Item #123 not found"):
+        repo.update_item(123, name="Missing")
+
+    item = repo.create_item(name="Lamp")
+    with pytest.raises(ValueError, match="Unsupported item field"):
+        repo.update_item(item.id, unknown="value")

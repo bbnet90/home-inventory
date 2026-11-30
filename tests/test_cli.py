@@ -109,3 +109,13 @@ def test_cli_update_with_empty_category_clears_it(tmp_path, capsys) -> None:
     capsys.readouterr()
     main(["show", "1"], service_factory=service_factory)
     assert "Category: -" in capsys.readouterr().out
+
+
+def test_cli_update_missing_item_keeps_not_found_output(tmp_path, capsys) -> None:
+    service_factory = lambda: InventoryService(tmp_path / "cli.db")
+
+    assert main(["update", "123", "--name", "Missing"], service_factory=service_factory) == 1
+    captured = capsys.readouterr()
+
+    assert "Item #123 not found." in captured.out
+    assert captured.err == ""

@@ -7,7 +7,6 @@ from home_inventory.core.models import Item
 from home_inventory.database.repositories import InventoryRepository
 from home_inventory.database.schema import ensure_schema
 
-
 DEFAULT_CONDITION = "new"
 # Largest value the SQLite INTEGER column can hold.
 MAX_QUANTITY = 2**63 - 1

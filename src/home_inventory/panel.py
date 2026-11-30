@@ -1,5 +1,6 @@
-from contextlib import closing
 import sqlite3
+from contextlib import closing
+from pathlib import Path
 
 from .config import resolve_database_path
 from .database.readonly import InventoryReader, open_readonly
@@ -31,10 +32,11 @@ def _lines(reader):
     return lines
 
 
-def panel() -> dict:
+def panel(database_path: str | Path | None = None) -> dict:
     missing = ["Envanter henüz oluşturulmadı.", "Başlamak için: home-inventory init-db"]
     try:
-        with closing(open_readonly(resolve_database_path())) as connection:
+        target = database_path if database_path is not None else resolve_database_path()
+        with closing(open_readonly(target)) as connection:
             connection.execute("BEGIN")
             lines = _lines(InventoryReader(connection))
     except FileNotFoundError:
