@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from home_inventory.config import settings
+from home_inventory.core.errors import ItemNotFoundError
 from home_inventory.core.models import Item
 from home_inventory.database.connection import connection_scope
 from home_inventory.database.schema import ensure_schema
@@ -90,7 +91,7 @@ class InventoryRepository:
         if not update_fields:
             existing = self.get_item_by_id(item_id)
             if existing is None:
-                raise ValueError(f"Item #{item_id} not found.")
+                raise ItemNotFoundError(item_id)
             return existing
 
         assignments = []
@@ -107,13 +108,13 @@ class InventoryRepository:
                 values,
             )
             if cursor.rowcount == 0:
-                raise ValueError(f"Item #{item_id} not found.")
+                raise ItemNotFoundError(item_id)
             row = connection.execute(
                 "SELECT * FROM items WHERE id = ?",
                 (item_id,),
             ).fetchone()
             if row is None:
-                raise ValueError(f"Item #{item_id} not found.")
+                raise ItemNotFoundError(item_id)
             return self._row_to_item(row)
 
     def delete_item(self, item_id: int) -> bool:

@@ -92,10 +92,7 @@ class InventoryService:
                 fields[key] = self._clean_optional(fields[key])
         if "condition" in fields:
             fields["condition"] = self._clean_condition(fields["condition"])
-        try:
-            return self.repository.update_item(item_id, **fields)
-        except KeyError as exc:
-            raise ValueError(f"Item #{item_id} not found.") from exc
+        return self.repository.update_item(item_id, **fields)
 
     def delete_item(self, item_id: int) -> bool:
         return self.repository.delete_item(item_id)
