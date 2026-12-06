@@ -2,9 +2,9 @@
 
 Home Inventory is a local-first Python CLI for tracking household items and inventory data without any cloud or remote service dependency.
 
-## Current repository state
+## Current state
 
-This repository was still effectively empty at the start of the project. The skeleton below establishes the initial structure needed for a clean, layered Python application that can evolve into a larger personal management system later.
+The CLI supports setup, CRUD operations on items, search, and a keyboard-driven interactive mode. Data is stored only in a local SQLite database.
 
 ## Target architecture
 
@@ -16,31 +16,29 @@ This repository was still effectively empty at the start of the project. The ske
 - User data kept outside source control under the local project `data/` directory
 - Future-friendly boundaries that can be reused in a broader personal management system
 
-## Recommended project structure
+## Repository structure
 
 ```text
 home-inventory/
 ├── src/
 │   └── home_inventory/
 │       ├── __init__.py
+│       ├── __main__.py
 │       ├── config.py
+│       ├── panel.py
 │       ├── cli/
 │       │   ├── __init__.py
-│       │   └── main.py
+│       │   ├── main.py
+│       │   └── interactive.py
 │       ├── core/
 │       │   ├── __init__.py
 │       │   └── services.py
 │       └── database/
-│           ├── __init__.py
-│           ├── connection.py
-│           └── schema.py
+│           └── ...
 ├── tests/
-│   └── test_config.py
 ├── data/
 │   └── .gitkeep
 ├── .github/
-│   └── workflows/
-│       └── tests.yml
 ├── .gitignore
 ├── pyproject.toml
 └── README.md
@@ -56,9 +54,15 @@ The SQLite file is always local and is ignored by Git. The location is chosen in
 
 Run `home-inventory status` to see which path is in use.
 
-## Planned scope for v0.1
+## Setup
 
-The project now includes a minimal but working local-first CLI for setup and CRUD operations around an `Item` model.
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -e .[dev]
+python -m home_inventory.cli.main status
+```
 
 ## CLI usage
 
@@ -106,14 +110,11 @@ SQLite
 
 The CLI only parses arguments and prints output. The service layer validates core rules and coordinates repository actions. The repository is the only layer that executes SQLite queries.
 
-## Setup
+## Testing
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
 pip install -e .[dev]
-python -m home_inventory.cli.main status
+python -m pytest -q
 ```
 
 ## Notes
@@ -125,6 +126,15 @@ python -m home_inventory.cli.main status
 
 ## command-center panel
 
-The inventory panel reads item and unit counts, depleted items, and the three
-newest additions. It resolves `HOME_INVENTORY_DB` on each call. Displaying it
-opens an existing database read-only and never initializes files or tables.
+The inventory panel is registered as the `inventory` entry point in the
+`command_center.panels` group. It shows the item and unit counts, depleted
+items, and the three newest additions.
+
+- It resolves `HOME_INVENTORY_DB` on each call.
+- It opens an existing database read-only. It never creates directories, files, or tables.
+- If no database exists yet, it shows a setup hint (`home-inventory init-db`).
+
+Pressing Enter on the panel opens the interactive mode with the same Python
+interpreter that runs command-center (`python -m home_inventory`), so no PATH
+entry is needed. Unlike the panel, the interactive mode and the CLI commands
+may create the database when used.
