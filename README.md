@@ -134,6 +134,11 @@ items, and the three newest additions.
 - It opens an existing database read-only. It never creates directories, files, or tables.
 - If no database exists yet, it shows a setup hint (`home-inventory init-db`).
 
+The same `inventory` module also registers a list in the `command_center.lists`
+group (`home_inventory.panel:items`): depleted items first, then the most
+recently changed ones, with the quantity on the right (at most 50). It is
+read-only in the same way and is empty when no database exists yet.
+
 Pressing Enter on the panel opens the interactive mode with the same Python
 interpreter that runs command-center (`python -m home_inventory`), so no PATH
 entry is needed. Unlike the panel, the interactive mode and the CLI commands
