@@ -42,3 +42,10 @@ class InventoryReader:
 
     def latest(self):
         return self.connection.execute("SELECT name, quantity FROM items ORDER BY id DESC LIMIT 3").fetchall()
+
+    def listing(self, limit: int):
+        """Items for the dashboard list: depleted first, then the most recently changed."""
+        return self.connection.execute(
+            "SELECT name, quantity FROM items ORDER BY quantity = 0 DESC, updated_at DESC, id DESC LIMIT ?",
+            (limit,),
+        ).fetchall()

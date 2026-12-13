@@ -33,6 +33,31 @@ def _lines(reader):
     return lines
 
 
+LIST_LIMIT = 50
+
+
+def items(database_path: str | Path | None = None) -> dict:
+    """List provider (`command_center.lists`): depleted items first, then the latest changes.
+
+    Read-only like the panel. A missing or uninitialized database gives an empty list.
+    """
+    rows = []
+    try:
+        target = database_path if database_path is not None else resolve_database_path()
+        with closing(open_readonly(target)) as connection:
+            connection.execute("BEGIN")
+            found = InventoryReader(connection).listing(LIST_LIMIT)
+    except FileNotFoundError:
+        found = []
+    except sqlite3.OperationalError as exc:
+        if str(exc) != "no such table: items":
+            raise
+        found = []
+    for name, quantity in found:
+        rows.append({"text": " ".join(name.split()) or "?", "value": "tükendi" if quantity == 0 else f"× {quantity}"})
+    return {"rows": rows}
+
+
 def _open_command() -> list[str]:
     """Open the interactive mode with this interpreter, so no PATH entry is needed."""
     return [sys.executable, "-m", "home_inventory"] if sys.executable else []
