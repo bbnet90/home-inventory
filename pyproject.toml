@@ -30,3 +30,6 @@ testpaths = ["tests"]
 
 [project.entry-points."command_center.panels"]
 inventory = "home_inventory.panel:panel"
+
+[project.entry-points."command_center.lists"]
+inventory = "home_inventory.list_provider:list_items"
