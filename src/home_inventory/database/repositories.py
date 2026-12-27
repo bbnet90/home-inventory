@@ -10,6 +10,11 @@ from home_inventory.database.schema import ensure_schema
 from home_inventory.database.text import escape_like, fold_text
 
 
+def _fits_sqlite(item_id: int) -> bool:
+    """No item can have an ID outside SQLite's 64-bit range, and binding one raises OverflowError."""
+    return -(2**63) <= item_id < 2**63
+
+
 class InventoryRepository:
     """Persistence layer for inventory items using SQLite."""
 
@@ -66,6 +71,8 @@ class InventoryRepository:
             return self._row_to_item(row)
 
     def get_item_by_id(self, item_id: int) -> Item | None:
+        if not _fits_sqlite(item_id):
+            return None
         with connection_scope(self.database_path) as connection:
             row = connection.execute(
                 "SELECT * FROM items WHERE id = ?",
@@ -94,6 +101,9 @@ class InventoryRepository:
                 raise ItemNotFoundError(item_id)
             return existing
 
+        if not _fits_sqlite(item_id):
+            raise ItemNotFoundError(item_id)
+
         assignments = []
         values: list[object] = []
         for key, value in update_fields.items():
@@ -118,6 +128,8 @@ class InventoryRepository:
             return self._row_to_item(row)
 
     def delete_item(self, item_id: int) -> bool:
+        if not _fits_sqlite(item_id):
+            return False
         with connection_scope(self.database_path) as connection:
             cursor = connection.execute("DELETE FROM items WHERE id = ?", (item_id,))
             connection.commit()
