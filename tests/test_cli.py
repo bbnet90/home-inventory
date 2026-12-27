@@ -119,3 +119,12 @@ def test_cli_update_missing_item_keeps_not_found_output(tmp_path, capsys) -> Non
 
     assert "Item #123 not found." in captured.out
     assert captured.err == ""
+
+
+def test_cli_huge_item_id_is_not_found(tmp_path, capsys) -> None:
+    service_factory = lambda: InventoryService(tmp_path / "cli.db")
+    for item_id in (str(2**63), "9" * 30):
+        for command in (["show", item_id], ["update", item_id, "--name", "X"], ["remove", item_id]):
+            assert main(command, service_factory=service_factory) == 1
+            assert "not found" in capsys.readouterr().out
+    assert InventoryService(tmp_path / "cli.db").delete_item(2**63) is False
